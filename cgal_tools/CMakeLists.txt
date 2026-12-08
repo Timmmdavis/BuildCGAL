@@ -48,6 +48,7 @@ set(TOOLS
   reconstruction_surface_mesh
   isotropic_remeshing_example
   graded_remeshing
+  graded_remeshing_of_patch
   isotropic_remeshing_of_patch_example
   connected_components_example
 )

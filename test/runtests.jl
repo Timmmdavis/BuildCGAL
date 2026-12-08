@@ -92,6 +92,37 @@ end
                 @test_skip "graded_remeshing is not in this build of the CGAL tools yet"
             end
 
+            # Graded remeshing of a patch (the triangles beyond r = 0.7 of the graded disc): every other triangle and
+            # the border come back exactly as they were (the patch border and the front are protected)
+            if isfile(joinpath(BuildCGAL.tools_dir(), Sys.iswindows() ? "graded_remeshing_of_patch.exe" : "graded_remeshing_of_patch"))
+                disc = joinpath(dir, "disc.off")
+                write_disc_off(disc, 24)
+                graded = BuildCGAL.GradedRemeshingCGAL(disc, 0.2, 0.05; growth = 1.3)
+                V, F = read_off_mesh(graded)
+                centre(f) = hypot(sum(V[f, 1]) / 3, sum(V[f, 2]) / 3)
+                patch = findall(f -> centre(f) > 0.7, F)
+                tris = joinpath(dir, "Patch.txt")
+                write(tris, join(patch, "\n"))
+                gp = BuildCGAL.GradedRemeshingPatchCGAL(graded, tris, 0.2, 0.05; growth = 1.3)
+                @test gp == joinpath(dir, "GradedRemeshingPatch.off")
+                V2, F2 = read_off_mesh(gp)
+                key(W, f) = sort([round.(W[v, :]; digits = 9) for v in f])
+                remeshed = Set(key(V2, f) for f in F2)
+                untouched = [f for f in F if centre(f) < 0.5]
+                @test !isempty(untouched) && all(f -> key(V, f) in remeshed, untouched)   # outside the patch: unchanged
+                border(W, G) = begin
+                    count = Dict{Vector{Vector{Float64}},Int}()
+                    for f in G, i in 1:3
+                        e = sort([round.(W[f[i], :]; digits = 9), round.(W[f[mod1(i + 1, 3)], :]; digits = 9)])
+                        count[e] = get(count, e, 0) + 1
+                    end
+                    Set(e for (e, c) in count if c == 1)
+                end
+                @test border(V, F) == border(V2, F2)                                       # front unchanged
+            else
+                @test_skip "graded_remeshing_of_patch is not in this build of the CGAL tools yet"
+            end
+
             # Paths with spaces work
             spaced = mkpath(joinpath(dir, "a folder with spaces"))
             cp(af, joinpath(spaced, "in put.off"))

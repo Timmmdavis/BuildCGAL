@@ -1,8 +1,8 @@
 # BuildCGAL
 
 Julia functions for meshing with [CGAL](https://www.cgal.org/): advancing-front surface
-reconstruction, isotropic remeshing (whole mesh, a patch, or graded towards the mesh border)
-and connected components.
+reconstruction, isotropic remeshing (whole mesh, a patch, or graded towards the mesh border,
+whole mesh or a patch with its border protected) and connected components.
 Used by [CutAndDisplaceJulia](https://github.com/Timmmdavis/CutAndDisplaceJulia).
 
 ## Install
@@ -34,6 +34,7 @@ off = BuildCGAL.AdvancingFrontCGAL("points.xyz")                 # -> AdvancingF
 off = BuildCGAL.PolygonRemeshingCGAL("mesh.off", 0.1)             # -> IsotropicRemeshing.off
 off = BuildCGAL.PolygonRemeshingPatchCGAL("mesh.off", "TriNos.txt", 0.05)  # -> IsotropicRemeshingPatch.off
 off = BuildCGAL.GradedRemeshingCGAL("mesh.off", 0.2, 0.05; growth = 1.3)  # -> GradedRemeshing.off
+off = BuildCGAL.GradedRemeshingPatchCGAL("mesh.off", "TriNos.txt", 0.2, 0.05)  # -> GradedRemeshingPatch.off
 txt = BuildCGAL.ConnectedComponentsCGAL("mesh.off")               # -> ConnectedComponents.txt
 ```
 
@@ -45,6 +46,12 @@ growing by 1.3 per row of triangles to 0.2 inside; see its docstring for the opt
 the border or chosen vertices fixed). It needs the `graded_remeshing` tool, which is in the
 CGAL tools from release `cgal-tools-v2` on; until that release exists, point
 `BUILDCGAL_TOOLS_DIR` at a folder with your own build (see below).
+
+`GradedRemeshingPatchCGAL` does the same graded remeshing on the listed triangles only.
+Unlike `PolygonRemeshingPatchCGAL`, it protects the patch border and the mesh border (never
+split, collapsed or moved), so every other triangle comes back exactly as it was and the front
+is kept. It needs the `graded_remeshing_of_patch` tool, in the CGAL tools from release
+`cgal-tools-v4` on.
 
 ## Using your own build of the tools
 

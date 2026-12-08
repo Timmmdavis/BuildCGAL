@@ -75,6 +75,15 @@ test "$(sort -u "$WORK/cc.txt" | wc -l | tr -d ' ')" = "3"
 test "$(head -1 "$WORK/graded.off" | tr -d '\r')" = "OFF"
 test "$(sed -n 2p "$WORK/graded.off" | awk '{print $2}')" -gt 300
 echo "graded_remeshing: $(sed -n 2p "$WORK/graded.off" | awk '{print $2}') triangles"
+# graded_remeshing_of_patch: remesh the triangles of that mesh beyond r = 0.7 again (patch border protected);
+# (blank lines skipped when reading the OFF file); must come back as a valid mesh
+tr -d '\r' < "$WORK/graded.off" | awk 'NF==0{next} {n++} n==1{next} n==2{nv=$1; nf=$2; next}
+     n<=2+nv {x[n-3]=$1; y[n-3]=$2; next}
+     n<=2+nv+nf {cx=(x[$2]+x[$3]+x[$4])/3; cy=(y[$2]+y[$3]+y[$4])/3; if (cx*cx+cy*cy > 0.49) print n-2-nv}' > "$WORK/patch.txt"
+"$WORK/prefix/bin/graded_remeshing_of_patch$EXT" "$WORK/graded.off" 0.2 0.05 "$WORK/patch.txt" 1.3 8 - 0 10 > "$WORK/patch.off"
+test "$(head -1 "$WORK/patch.off" | tr -d '\r')" = "OFF"
+test "$(sed -n 2p "$WORK/patch.off" | awk '{print $2}')" -gt 300
+echo "graded_remeshing_of_patch: $(wc -l < "$WORK/patch.txt" | tr -d ' ') patch triangles -> $(sed -n 2p "$WORK/patch.off" | awk '{print $2}') triangles in all"
 
 TARBALL="$OUT/cgal_tools-$TRIPLET.tar.gz"
 tar -czf "$TARBALL" -C "$WORK/prefix" .

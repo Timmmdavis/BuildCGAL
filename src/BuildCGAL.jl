@@ -1,10 +1,10 @@
 """
     BuildCGAL
 
-Julia wrappers around five small CGAL command-line tools used for meshing:
+Julia wrappers around six small CGAL command-line tools used for meshing:
 advancing-front surface reconstruction, isotropic remeshing (whole mesh or a
-patch), isotropic remeshing graded towards the mesh border (the crack front)
-and connected components.
+patch), isotropic remeshing graded towards the mesh border (the crack front;
+whole mesh or a patch with its border protected) and connected components.
 
 The tools come prebuilt. `] add BuildCGAL` downloads the right binaries for
 your machine as a Julia artifact, so there is nothing to compile and no PATH
@@ -141,6 +141,45 @@ function GradedRemeshingCGAL(SurfaceDir, h, hf; growth = 1.3, iterations = 8, Pr
     end
     run_tool("graded_remeshing",
              [SurfaceDir, h, hf, growth, iterations, Int(ProtectFront), fixed, band, smooth], out)
+end
+
+"""
+    GradedRemeshingPatchCGAL(SurfaceDir, TriNumbersTxtDir, h, hf; growth=1.3, iterations=8,
+                             FixedVerticesTxt="", band=0.0, smooth=10) -> String
+
+Remesh only the triangles listed (1-based, one per line) in the text file
+`TriNumbersTxtDir`, with the graded edge length of `GradedRemeshingCGAL` (`hf` at the
+mesh border, the crack front, growing by `growth` per row up to `h`; `h == hf` gives a
+uniform length). Unlike `PolygonRemeshingPatchCGAL`, the patch border and the mesh border
+are protected: never split, collapsed or moved, their vertices held fixed. So every
+triangle outside the patch comes back exactly as it was and the remeshed patch stitches
+to it, and the front is kept exactly.
+
+- The front must already be sampled at about `hf` (edges longer than 4/3 `hf` are an
+  error). Where the patch border is longer than 4/3 of the target length there (CGAL's
+  limit for protected edges), the patch is grown inwards across that edge until it is not;
+  a note is printed to stderr.
+- `FixedVerticesTxt`: text file of further vertex numbers (1-based, one per line) that
+  must not be moved or removed.
+- `band`, `smooth`, `iterations`: as `GradedRemeshingCGAL` (angle smoothing is applied to
+  the patch triangles only).
+
+Writes `GradedRemeshingPatch.off` (the whole mesh) in the current directory and returns
+its path. Needs the `graded_remeshing_of_patch` tool (CGAL tools release `cgal-tools-v4`
+on).
+"""
+function GradedRemeshingPatchCGAL(SurfaceDir, TriNumbersTxtDir, h, hf; growth = 1.3, iterations = 8,
+                                  FixedVerticesTxt = "", band = 0.0, smooth = 10)
+    out = joinpath(pwd(), "GradedRemeshingPatch.off")
+    # the tool reads 0-based vertex numbers
+    fixed = "-"
+    if !isempty(FixedVerticesTxt)
+        fixed = joinpath(pwd(), "GradedRemeshingPatchFixed0.txt")
+        ids = [parse(Int, l) - 1 for l in eachline(FixedVerticesTxt) if !isempty(strip(l))]
+        open(io -> foreach(i -> println(io, i), ids), fixed, "w")
+    end
+    run_tool("graded_remeshing_of_patch",
+             [SurfaceDir, h, hf, TriNumbersTxtDir, growth, iterations, fixed, band, smooth], out)
 end
 
 """
