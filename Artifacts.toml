@@ -1,25 +1,25 @@
 [[cgal_tools]]
 arch = "x86_64"
-git-tree-sha1 = "e3950fb25d5b5b75e700fc09eefb1659fb92a3fa"
+git-tree-sha1 = "7fc126fb347da042e0cecdf3f8dd117f6d927fd6"
 os = "windows"
 
     [[cgal_tools.download]]
-    sha256 = "4990d963bd34d6248a5a2ca6b7ef5a71102c24152590a225d9877e31746b8316"
-    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v3/cgal_tools-x86_64-w64-mingw32.tar.gz"
+    sha256 = "afae984fbf69254d1ec8ed8202dc89d06d02174d5199f16f9a53a4a3bcdfbd7c"
+    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v4/cgal_tools-x86_64-w64-mingw32.tar.gz"
 [[cgal_tools]]
 arch = "x86_64"
-git-tree-sha1 = "a31dc7723ecf3d678745f9d9cd1bcf5b9c6a3f44"
+git-tree-sha1 = "2ffff6708ecc9d9381dce6657667cbd4be1fbb4d"
 libc = "glibc"
 os = "linux"
 
     [[cgal_tools.download]]
-    sha256 = "446c8645fc82ef8dde1b08046abbe95dd221f4058f39ee7be2d05d95c9a81c2c"
-    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v3/cgal_tools-x86_64-linux-gnu.tar.gz"
+    sha256 = "418a9848949758a19acb37410a1b6d6fce78ee2b3244fd68c119bfbee8905d17"
+    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v4/cgal_tools-x86_64-linux-gnu.tar.gz"
 [[cgal_tools]]
 arch = "aarch64"
-git-tree-sha1 = "b2afc1e99b453ebd1ff124dd60cabb2ba2fd4576"
+git-tree-sha1 = "0b3801cbd053b14b9ef44a1a2c44666ad8096eef"
 os = "macos"
 
     [[cgal_tools.download]]
-    sha256 = "c09a3df59870e0a129e40b13e41b025db0be70aa1677f5338c5b7786cec2e078"
-    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v3/cgal_tools-aarch64-apple-darwin.tar.gz"
+    sha256 = "36b0932f9b7b8d692126206d64edf035058568308fa114eff7d36831719181f6"
+    url = "https://github.com/Timmmdavis/BuildCGAL/releases/download/cgal-tools-v4/cgal_tools-aarch64-apple-darwin.tar.gz"
