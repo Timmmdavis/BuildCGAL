@@ -48,6 +48,8 @@ CGAL tools from release `cgal-tools-v2` on; until that release exists, point
 `BUILDCGAL_TOOLS_DIR` at a folder with your own build (see below).
 
 `GradedRemeshingPatchCGAL` does the same graded remeshing on the listed triangles only.
+`SurfaceIntersectionCGAL("crack.off", "topography.off")` writes the curves where two meshes intersect
+(`SurfaceIntersection.txt`; read with `BuildCGAL.ReadPolylines`), e.g. the trace of a crack on a topography.
 Unlike `PolygonRemeshingPatchCGAL`, it protects the patch border and the mesh border (never
 split, collapsed or moved), so every other triangle comes back exactly as it was and the front
 is kept. It needs the `graded_remeshing_of_patch` tool, in the CGAL tools from release

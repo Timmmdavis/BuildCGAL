@@ -51,6 +51,7 @@ set(TOOLS
   graded_remeshing_of_patch
   isotropic_remeshing_of_patch_example
   connected_components_example
+  surface_intersection_polylines
 )
 
 foreach(tool ${TOOLS})

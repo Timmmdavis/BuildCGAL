@@ -85,6 +85,11 @@ test "$(head -1 "$WORK/patch.off" | tr -d '\r')" = "OFF"
 test "$(sed -n 2p "$WORK/patch.off" | awk '{print $2}')" -gt 300
 echo "graded_remeshing_of_patch: $(wc -l < "$WORK/patch.txt" | tr -d ' ') patch triangles -> $(sed -n 2p "$WORK/patch.off" | awk '{print $2}') triangles in all"
 
+# surface_intersection_polylines: the vertical rectangle x = 0.0123 cuts the flat unit disc along one open polyline
+"$WORK/prefix/bin/surface_intersection_polylines$EXT" "$HERE/test_data/disc.off" "$HERE/test_data/vertical_quad.off" > "$WORK/trace.txt"
+test "$(head -1 "$WORK/trace.txt" | tr -d '\r')" = "1"
+echo "surface_intersection_polylines: $(sed -n 2p "$WORK/trace.txt" | awk '{print $1}') points on the trace"
+
 TARBALL="$OUT/cgal_tools-$TRIPLET.tar.gz"
 tar -czf "$TARBALL" -C "$WORK/prefix" .
 echo "== Wrote $TARBALL"

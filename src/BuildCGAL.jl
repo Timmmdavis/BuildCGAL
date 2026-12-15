@@ -74,6 +74,38 @@ function run_tool(name, args, outfile)
 end
 
 """
+    SurfaceIntersectionCGAL(Mesh1Dir, Mesh2Dir) -> String
+
+Intersection curves of the two triangle meshes in the `.off` files `Mesh1Dir` and `Mesh2Dir` (open or closed, each
+free of self-intersections), e.g. the TRACE where a crack surface cuts a topography mesh
+(`CGAL::Polygon_mesh_processing::intersection_polylines`, exact predicates). Writes `SurfaceIntersection.txt` in the
+current directory and returns its path; read it with `ReadPolylines`. Needs the `surface_intersection_polylines` tool
+(CGAL tools release `cgal-tools-v5` on).
+"""
+function SurfaceIntersectionCGAL(Mesh1Dir, Mesh2Dir)
+    out = joinpath(pwd(), "SurfaceIntersection.txt")
+    run_tool("surface_intersection_polylines", [Mesh1Dir, Mesh2Dir], out)
+end
+
+"""
+    ReadPolylines(path) -> Vector{NamedTuple}
+
+Read the output of `SurfaceIntersectionCGAL`: one `(points, closed)` per intersection curve, `points` an n x 3 matrix
+in order along the curve (a closed curve repeats its first point at the end).
+"""
+function ReadPolylines(path)
+    lines = filter(!isempty, strip.(readlines(path)))
+    P = parse(Int, lines[1]); k = 2
+    out = NamedTuple{(:points, :closed),Tuple{Matrix{Float64},Bool}}[]
+    for _ in 1:P
+        n, closed = parse.(Int, split(lines[k])); k += 1
+        points = reduce(vcat, [parse.(Float64, split(lines[k + i - 1]))' for i in 1:n])
+        push!(out, (points = points, closed = closed == 1)); k += n
+    end
+    return out
+end
+
+"""
     AdvancingFrontCGAL(PointsDir; radius_ratio_bound=5, beta=0.52) -> String
 
 Reconstruct a triangulated surface from the points in the `.xyz` file

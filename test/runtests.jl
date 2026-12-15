@@ -123,6 +123,24 @@ end
                 @test_skip "graded_remeshing_of_patch is not in this build of the CGAL tools yet"
             end
 
+            # Surface intersection: a vertical rectangle (x = 0.0123) cuts the flat unit disc along one open polyline
+            # lying in both surfaces, ending on the disc's rim
+            if isfile(joinpath(BuildCGAL.tools_dir(), Sys.iswindows() ? "surface_intersection_polylines.exe" : "surface_intersection_polylines"))
+                disc = joinpath(dir, "disc_for_cut.off"); write_disc_off(disc, 24)
+                quad = joinpath(dir, "quad.off")
+                write(quad, "OFF\n4 2 0\n0.0123 -2 -1\n0.0123 2 -1\n0.0123 2 1\n0.0123 -2 1\n3 0 1 2\n3 0 2 3\n")
+                si = BuildCGAL.SurfaceIntersectionCGAL(disc, quad)
+                @test si == joinpath(dir, "SurfaceIntersection.txt")
+                lines = BuildCGAL.ReadPolylines(si)
+                @test length(lines) == 1 && !lines[1].closed
+                P = lines[1].points
+                @test all(isapprox.(P[:, 1], 0.0123; atol = 1e-12)) && all(abs.(P[:, 3]) .< 1e-12)
+                @test isapprox(maximum(P[:, 2]) - minimum(P[:, 2]), 2.0; rtol = 0.02)            # across the whole disc
+                @test issorted(P[:, 2]) || issorted(reverse(P[:, 2]))                              # in order along it
+            else
+                @test_skip "surface_intersection_polylines is not in this build of the CGAL tools yet"
+            end
+
             # Paths with spaces work
             spaced = mkpath(joinpath(dir, "a folder with spaces"))
             cp(af, joinpath(spaced, "in put.off"))
