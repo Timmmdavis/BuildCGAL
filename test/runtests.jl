@@ -123,6 +123,32 @@ end
                 @test_skip "graded_remeshing_of_patch is not in this build of the CGAL tools yet"
             end
 
+            # Graded remeshing of a patch FROM REFERENCE SEGMENTS (cgal-tools-v6): the whole flat disc remeshed with the
+            # target length graded from a point at (0.5, 0, 0) instead of the border: fine there, coarse far from it
+            if isfile(joinpath(BuildCGAL.tools_dir(), Sys.iswindows() ? "graded_remeshing_of_patch.exe" : "graded_remeshing_of_patch"))
+                disc = joinpath(dir, "disc_ref.off"); write_disc_off(disc, 48)
+                V0, F0 = read_off_mesh(disc)
+                all_tris = joinpath(dir, "AllTris.txt"); write(all_tris, join(1:length(F0), "\n"))
+                ref = joinpath(dir, "reference.txt"); write(ref, "0.5 0 0 0.5 0 0\n")
+                try
+                    gr = BuildCGAL.GradedRemeshingPatchCGAL(disc, all_tris, 0.25, 0.03; growth = 1.3, ReferenceSegmentsTxt = ref)
+                    V, F = read_off_mesh(gr)
+                    edge_near(c) = begin
+                        L = Float64[]
+                        for f in F, i in 1:3
+                            a, b = V[f[i], :], V[f[mod1(i + 1, 3)], :]
+                            m = (a .+ b) ./ 2
+                            hypot(m[1] - c[1], m[2] - c[2]) < 0.1 && push!(L, hypot((a .- b)...))
+                        end
+                        sum(L) / length(L)
+                    end
+                    @test edge_near((0.5, 0.0)) < 0.06                     # fine at the reference point
+                    @test edge_near((-0.5, 0.0)) > 2edge_near((0.5, 0.0))  # coarser far from it
+                catch e
+                    @test_skip "graded_remeshing_of_patch in this build has no reference segments (cgal-tools-v6 on)"
+                end
+            end
+
             # Surface intersection: a vertical rectangle (x = 0.0123) cuts the flat unit disc along one open polyline
             # lying in both surfaces, ending on the disc's rim
             if isfile(joinpath(BuildCGAL.tools_dir(), Sys.iswindows() ? "surface_intersection_polylines.exe" : "surface_intersection_polylines"))

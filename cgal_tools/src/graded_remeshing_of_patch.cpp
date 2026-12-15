@@ -1,11 +1,16 @@
 // Graded isotropic remeshing of a PATCH of a crack surface (BuildCGAL, written for CutAndDisplaceJuliaFluidFrac P8).
 // Usage: graded_remeshing_of_patch <mesh.off> <h> <hf> <TriNos.txt> [growth=1.3] [iterations=8] [fixed.txt] [band=0] [smooth=10]
+//                                  [reference.txt]
 //   TriNos.txt  triangle numbers (1-based, whitespace separated) of the patch to remesh; every other triangle is
 //               returned unchanged (same vertices, same coordinates).
 //   h, hf, growth, iterations, band, smooth: as graded_remeshing (target length hf at the mesh border, the crack
 //               front, growing by `growth` per row up to h). h == hf gives a uniform target length (the plain
 //               isotropic_remeshing_of_patch_example, but with its border protected).
 //   fixed.txt   optional vertex numbers (0-based, one per line) that must not be moved or removed ("-" = none).
+//   reference.txt  optional segments "x1 y1 z1 x2 y2 z2" (one per line; a point: both ends equal) to grade the target
+//               length from INSTEAD of the mesh border ("-" = none, the default): hf at the reference geometry, growing
+//               by `growth` per row away from it up to h. E.g. a crack's edges projected on a surface mesh above it,
+//               so the surface is fine over the crack's footprint (CutAndDisplaceJuliaFluidFrac, bowl cracks).
 // Differences from isotropic_remeshing_of_patch_example (which relaxes and collapses the patch border):
 //   - the patch border (edges between a patch triangle and a triangle outside it) and the mesh border (the front)
 //     are constrained AND protected: never split, collapsed or moved; their vertices are held fixed, so the
@@ -105,7 +110,7 @@ int main(int argc, char* argv[])
 {
   if (argc < 5) {
     std::cerr << "Usage: " << argv[0]
-              << " <mesh.off> <h> <hf> <TriNos.txt> [growth=1.3] [iterations=8] [fixed.txt] [band=0] [smooth=10]" << std::endl;
+              << " <mesh.off> <h> <hf> <TriNos.txt> [growth=1.3] [iterations=8] [fixed.txt] [band=0] [smooth=10] [reference.txt]" << std::endl;
     return 2;
   }
   std::ifstream input(argv[1]);
@@ -122,6 +127,7 @@ int main(int argc, char* argv[])
   const std::string fixed_file = argc > 7 ? argv[7] : "";
   const FT band = argc > 8 ? std::atof(argv[8]) : 0.0;
   const unsigned int smooth_iter = argc > 9 ? std::atoi(argv[9]) : 10;
+  const std::string reference_file = argc > 10 ? argv[10] : "-";
   if (!(h > 0) || !(hf > 0) || hf > h || !(growth >= 1)) {
     std::cerr << "Need h > 0, 0 < hf <= h and growth >= 1" << std::endl;
     return 2;
@@ -146,12 +152,23 @@ int main(int argc, char* argv[])
     }
   }
   if (patch.empty()) { std::cout.precision(13); std::cout.setf(std::ios::fixed, std::ios::floatfield); std::cout << mesh << std::endl; return 0; }
-  // the front (all border edges): reference for the sizing field
+  // the reference for the sizing field: the front (all border edges), or the segments in reference.txt
   std::vector<Segment_3> front;
-  for (halfedge_descriptor hd : halfedges(mesh))
-    if (is_border(hd, mesh))
-      front.emplace_back(mesh.point(source(hd, mesh)), mesh.point(target(hd, mesh)));
-  if (front.empty()) { std::cerr << "Mesh has no border (closed surface): nothing to grade towards" << std::endl; return 1; }
+  if (reference_file != "-" && !reference_file.empty()) {
+    std::ifstream rf(reference_file);
+    if (!rf) { std::cerr << "ERROR: could not open reference segment file: " << reference_file << std::endl; return 1; }
+    double x1, y1, z1, x2, y2, z2;
+    while (rf >> x1 >> y1 >> z1 >> x2 >> y2 >> z2) {
+      Point_3 a(x1, y1, z1), b(x2, y2, z2);
+      front.emplace_back(a, a == b ? Point_3(x2 + 1e-12, y2, z2) : b);   // a point: a tiny segment
+    }
+    if (front.empty()) { std::cerr << "ERROR: no segments in " << reference_file << std::endl; return 1; }
+  } else {
+    for (halfedge_descriptor hd : halfedges(mesh))
+      if (is_border(hd, mesh))
+        front.emplace_back(mesh.point(source(hd, mesh)), mesh.point(target(hd, mesh)));
+    if (front.empty()) { std::cerr << "Mesh has no border (closed surface): nothing to grade towards" << std::endl; return 1; }
+  }
   auto tree = std::make_shared<Tree>(front.begin(), front.end());
   tree->accelerate_distance_queries();
   Front_graded_sizing_field sizing(tree, h, hf, growth > 1 ? growth : FT(1.0000001), band, mesh);

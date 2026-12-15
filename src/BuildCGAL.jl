@@ -196,12 +196,17 @@ to it, and the front is kept exactly.
 - `band`, `smooth`, `iterations`: as `GradedRemeshingCGAL` (angle smoothing is applied to
   the patch triangles only).
 
+- `ReferenceSegmentsTxt`: text file of segments `x1 y1 z1 x2 y2 z2` (one per line) to grade
+  the target length from INSTEAD of the mesh border: `hf` at them, growing by `growth` per row
+  away from them up to `h` (e.g. a crack's edges projected onto a surface above it). Needs
+  CGAL tools release `cgal-tools-v6` on.
+
 Writes `GradedRemeshingPatch.off` (the whole mesh) in the current directory and returns
 its path. Needs the `graded_remeshing_of_patch` tool (CGAL tools release `cgal-tools-v4`
 on).
 """
 function GradedRemeshingPatchCGAL(SurfaceDir, TriNumbersTxtDir, h, hf; growth = 1.3, iterations = 8,
-                                  FixedVerticesTxt = "", band = 0.0, smooth = 10)
+                                  FixedVerticesTxt = "", band = 0.0, smooth = 10, ReferenceSegmentsTxt = "")
     out = joinpath(pwd(), "GradedRemeshingPatch.off")
     # the tool reads 0-based vertex numbers
     fixed = "-"
@@ -210,8 +215,9 @@ function GradedRemeshingPatchCGAL(SurfaceDir, TriNumbersTxtDir, h, hf; growth = 
         ids = [parse(Int, l) - 1 for l in eachline(FixedVerticesTxt) if !isempty(strip(l))]
         open(io -> foreach(i -> println(io, i), ids), fixed, "w")
     end
-    run_tool("graded_remeshing_of_patch",
-             [SurfaceDir, h, hf, TriNumbersTxtDir, growth, iterations, fixed, band, smooth], out)
+    args = Any[SurfaceDir, h, hf, TriNumbersTxtDir, growth, iterations, fixed, band, smooth]
+    isempty(ReferenceSegmentsTxt) || push!(args, ReferenceSegmentsTxt)     # older tools (cgal-tools-v5 and before) lack it
+    run_tool("graded_remeshing_of_patch", args, out)
 end
 
 """
